@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% set show_back = true %}
+{% set back_url = "/select" %}
+{% block title %}Unimodal Input{% endblock %}
+{% block content %}
+<div class="input-layout">
+
+  <div class="page-header" style="text-align:left;margin-bottom:36px;opacity:0;animation:fadeUp .6s .1s forwards">
+    <div class="page-eye" style="justify-content:flex-start">Unimodal · RESNET / BERT Pipeline</div>
+    <h1 class="page-title" style="text-align:left">Single Modality Input</h1>
+    <p class="page-sub">Choose text-only (BERT) or image-only (ResNet) analysis</p>
+  </div>
+
+  <div class="uni-tabs">
+    <div class="u-tab active" id="tab-t" onclick="switchMode('text')">📝&nbsp; Text Only (Mental Health BERT)</div>
+    <div class="u-tab"        id="tab-i" onclick="switchMode('image')">🖼&nbsp; Image Only (ResNet Binary)</div>
+  </div>
+
+  <form id="clf-form" enctype="multipart/form-data">
+    <input type="hidden" name="mode" id="mode-v" value="unimodal_text">
+
+    <div class="input-grid" style="grid-template-columns:1fr">
+
+      <!-- TEXT -->
+      <div class="input-panel" id="p-text" style="animation-delay:.2s">
+        <div class="panel-label"><span class="p-dot"></span>Text Input</div>
+        <textarea class="text-area" id="txt" name="text" style="min-height:280px"
+          placeholder="Paste social media post here…"></textarea>
+        <div class="wc-row" id="wc">
+          <span id="wc-num">0</span>&nbsp;words
+          <div class="wc-track"><div class="wc-fill" id="wc-fill"></div></div>
+          · min 5 required
+        </div>
+        <div class="warn-box">⚠&nbsp; Minimum 5 words required</div>
+      </div>
+
+      <!-- IMAGE -->
+      <div class="input-panel" id="p-img" style="display:none;animation-delay:.2s">
+        <div class="panel-label">
+          <span class="p-dot" style="background:var(--emerald);box-shadow:0 0 8px var(--emerald)"></span>
+          Image Input
+        </div>
+        <div class="upload-zone" id="uz" style="min-height:280px">
+          <input type="file" name="image" id="img-in" accept=".jpg,.jpeg,.png">
+          <img class="preview-img" id="prev" src="" alt="">
+          <div id="u-ph">
+            <div class="u-ico">🖼</div>
+            <div class="u-title">Drop image or click to upload</div>
+            <div class="u-hint">JPG · PNG</div>
+          </div>
+        </div>
+        <div class="warn-box" style="border-color:rgba(16,217,160,.22);background:var(--emerald-dim);color:var(--emerald)">
+          ⚠&nbsp; Upload a clear social media image
+        </div>
+      </div>
+
+    </div>
+
+    <div class="classify-wrap">
+      <div class="chk-row">
+        <span class="chk bad" id="chk-s">✗ input required</span>
+      </div>
+      <button class="btn-classify" id="clf-btn" type="submit" disabled>
+        ⚡ &nbsp;Run Classification
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let mode='text',hasT=false,hasI=false;
+function words(s){return s.trim().split(/\s+/).filter(w=>w.length>0).length}
+function update(){
+  const ok=(mode==='text'&&hasT)||(mode==='image'&&hasI);
+  document.getElementById('clf-btn').disabled=!ok;
+  const chk=document.getElementById('chk-s');
+  chk.className='chk '+(ok?'done':'bad');
+  chk.textContent=ok?'✓ ready':(mode==='text'?'✗ text needs ≥5 words':'✗ image required');
+}
+function switchMode(m){
+  mode=m;
+  document.getElementById('p-text').style.display=m==='text'?'block':'none';
+  document.getElementById('p-img').style.display=m==='image'?'block':'none';
+  document.getElementById('tab-t').className='u-tab'+(m==='text'?' active':'');
+  document.getElementById('tab-i').className='u-tab'+(m==='image'?' active':'');
+  document.getElementById('mode-v').value=m==='text'?'unimodal_text':'unimodal_image';
+  update();
+}
+document.getElementById('txt').addEventListener('input',function(){
+  const n=words(this.value);document.getElementById('wc-num').textContent=n;hasT=n>=5;
+  const wc=document.getElementById('wc');wc.className='wc-row '+(n===0?'':(hasT?'ok':'bad'));
+  document.getElementById('wc-fill').style.width=Math.min(100,n/5*100)+'%';update();
+});
+document.getElementById('img-in').addEventListener('change',function(){
+  const f=this.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{document.getElementById('prev').src=e.target.result;document.getElementById('prev').style.display='block';document.getElementById('u-ph').style.display='none';hasI=true;update();};r.readAsDataURL(f);
+});
+const uz=document.getElementById('uz');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{
+  e.preventDefault();uz.classList.remove('drag');
+  const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){const dt=new DataTransfer();dt.items.add(f);document.getElementById('img-in').files=dt.files;document.getElementById('img-in').dispatchEvent(new Event('change'));}
+});
+document.getElementById('clf-form').addEventListener('submit',async e=>{
+  e.preventDefault();showLoader('Running classification…');
+  const fd=new FormData(e.target);
+  if(mode==='text')fd.delete('image');
+  try{const r=await fetch('/api/classify',{method:'POST',body:fd});const d=await r.json();hideLoader();if(d.status==='ok')location.href='/result';else alert('Error: '+d.message);}
+  catch(err){hideLoader();alert('Network error: '+err);}
+});
+</script>
+{% endblock %}

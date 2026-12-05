@@ -1,0 +1,63 @@
+# Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+unsloth_compiled_cache/
+
+# Virtual Environments & IDE
+.venv/
+venv/
+env/
+.idea/
+.vscode/
+
+# Secrets & Environment Files
+.env
+*.env
+*.pem
+*.key
+
+# Model Weights & Binary Checkpoints (Never commit)
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.onnx
+*.h5
+models/checkpoints/*
+!models/checkpoints/.gitkeep
+!models/checkpoints/README.md
+
+# Datasets, Uploads & Logs
+dataset/
+dataset_*/
+INSTANCE_*/
+undersampling_dataset/
+noduplicate_pipeline/
+stress_images_*/
+src/app/tmp_uploads/*
+!src/app/tmp_uploads/.gitkeep
+*.log
+*.xlsx
+*.rar
+*.zip
+*.7z
+
+# Raw Corpus CSV Exclusions
+Combined Data.csv
+final_balanced_dataset.csv
+final_stress_mental_health.csv
+processed_mental_health*.csv
+mental_bert_binary.csv
+matched_pairs*.csv
+sorted_word_counts.csv
+stress_*.csv
+removed_items_log.csv
+
+# OS & Test Outputs
+.DS_Store
+Thumbs.db
+test_artifacts/

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% set show_back = true %}
+{% set back_url = "/select" %}
+{% block title %}Multimodal Input{% endblock %}
+{% block content %}
+<div class="input-layout">
+
+  <div class="page-header" style="text-align:left;margin-bottom:36px;opacity:0;animation:fadeUp .6s .1s forwards">
+    <div class="page-eye" style="justify-content:flex-start">Multimodal · MB + RN Fusion</div>
+    <h1 class="page-title" style="text-align:left">Text + Image Input</h1>
+    <p class="page-sub">Both inputs are required for multimodal classification</p>
+  </div>
+
+  <form id="clf-form" enctype="multipart/form-data">
+    <input type="hidden" name="mode" value="multimodal">
+
+    <div class="input-grid">
+
+      <!-- TEXT -->
+      <div class="input-panel" style="animation-delay:.2s">
+        <div class="panel-label"><span class="p-dot"></span>Text Input — Mental Health BERT</div>
+        <textarea class="text-area" id="txt" name="text"
+          placeholder="Enter social media post here…&#10;&#10;e.g. I've been feeling really hopeless lately and nothing seems to bring me joy anymore..."
+        ></textarea>
+        <div class="wc-row" id="wc">
+          <span id="wc-num">0</span>&nbsp;words
+          <div class="wc-track"><div class="wc-fill" id="wc-fill"></div></div>
+          · min 5 required
+        </div>
+        <div class="warn-box">⚠&nbsp; Minimum 5 words required to enable classification</div>
+      </div>
+
+      <!-- IMAGE -->
+      <div class="input-panel" style="animation-delay:.32s">
+        <div class="panel-label">
+          <span class="p-dot" style="background:var(--teal2);box-shadow:0 0 8px var(--teal2)"></span>
+          Image Input — ResNet Visual
+        </div>
+        <div class="upload-zone" id="uz">
+          <input type="file" name="image" id="img-in" accept=".jpg,.jpeg,.png">
+          <img class="preview-img" id="prev" src="" alt="">
+          <div id="u-ph">
+            <div class="u-ico">🖼</div>
+            <div class="u-title">Drop image or click to upload</div>
+            <div class="u-hint">JPG · PNG · Max 10MB</div>
+          </div>
+        </div>
+        <div class="warn-box" style="border-color:rgba(0,212,255,.22);background:var(--teal-dim);color:var(--teal)">
+          ⚠&nbsp; Upload a clear, relevant social media image
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CHECKLIST + BUTTON -->
+    <div class="classify-wrap">
+      <div class="chk-row">
+        <span class="chk bad" id="chk-txt">✗ text (≥5 words)</span>
+        <span class="chk bad" id="chk-img">✗ image uploaded</span>
+      </div>
+      <button class="btn-classify" id="clf-btn" type="submit" disabled>
+        ⚡ &nbsp;Run Classification
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const txt=document.getElementById('txt'),wc=document.getElementById('wc'),wcN=document.getElementById('wc-num'),wcF=document.getElementById('wc-fill');
+const imgIn=document.getElementById('img-in'),prev=document.getElementById('prev'),uPh=document.getElementById('u-ph');
+const btn=document.getElementById('clf-btn'),chkT=document.getElementById('chk-txt'),chkI=document.getElementById('chk-img');
+let hasT=false,hasI=false;
+function words(s){return s.trim().split(/\s+/).filter(w=>w.length>0).length}
+function update(){
+  btn.disabled=!(hasT&&hasI);
+  chkT.className='chk '+(hasT?'done':'bad');chkT.textContent=(hasT?'✓':'✗')+' text (≥5 words)';
+  chkI.className='chk '+(hasI?'done':'bad');chkI.textContent=(hasI?'✓':'✗')+' image uploaded';
+}
+txt.addEventListener('input',()=>{
+  const n=words(txt.value);wcN.textContent=n;hasT=n>=5;
+  wc.className='wc-row '+(n===0?'':(hasT?'ok':'bad'));
+  wcF.style.width=Math.min(100,n/5*100)+'%';update();
+});
+imgIn.addEventListener('change',()=>{
+  const f=imgIn.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{prev.src=e.target.result;prev.style.display='block';uPh.style.display='none';hasI=true;update();};r.readAsDataURL(f);
+});
+const uz=document.getElementById('uz');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{
+  e.preventDefault();uz.classList.remove('drag');
+  const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){const dt=new DataTransfer();dt.items.add(f);imgIn.files=dt.files;imgIn.dispatchEvent(new Event('change'));}
+});
+document.getElementById('clf-form').addEventListener('submit',async e=>{
+  e.preventDefault();showLoader('Running binary classification…');
+  try{const r=await fetch('/api/classify',{method:'POST',body:new FormData(e.target)});const d=await r.json();hideLoader();if(d.status==='ok')location.href='/result';else alert('Error: '+d.message);}
+  catch(err){hideLoader();alert('Network error: '+err);}
+});
+</script>
+{% endblock %}

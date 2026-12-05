@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% set show_back = true %}
+{% set back_url = "/" %}
+{% block title %}Select Model{% endblock %}
+{% block content %}
+<div class="center-page">
+
+  <div class="page-header">
+    <div class="page-eye">Step 01 of 03</div>
+    <h1 class="page-title">Choose Analysis Type</h1>
+    <p class="page-sub">Select the model pipeline for mental health classification</p>
+  </div>
+
+  <div class="model-cards">
+
+    <a href="/unimodal" class="model-card green" style="animation-delay:.2s">
+      <div class="mc-glow g"></div>
+      <div class="card-ico">📄</div>
+      <div class="card-title">Unimodal</div>
+      <p class="card-desc">
+        Analyze using a single modality — text via Mental Health BERT
+        or image via ResNet. Best for single-source social media data.
+      </p>
+      <div class="card-tags">
+        <span class="tag">RESNET_BINARY</span>
+        <span class="tag">MB_BINARY</span>
+        <span class="tag">Text / Image</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+    <a href="/multimodal" class="model-card blue" style="animation-delay:.35s">
+      <div class="mc-glow b"></div>
+      <div class="card-ico">🔀</div>
+      <div class="card-title">Multimodal</div>
+      <p class="card-desc">
+        Fuse text and image via the MB+RN combined model for higher
+        accuracy. Requires both text and image inputs.
+      </p>
+      <div class="card-tags">
+        <span class="tag">MULTIMODAL_MB+RN</span>
+        <span class="tag">Text + Image</span>
+        <span class="tag">2CLASS</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+  </div>
+
+</div>
+{% endblock %}

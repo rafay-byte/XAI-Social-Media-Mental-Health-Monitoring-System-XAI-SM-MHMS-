@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="home-hero">
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Final Year Project · PAK AUSTRIA FACHHOCHSCHULE UNIVERSITY
+  </div>
+
+  <h1 class="hero-title">
+    <span class="g">Explainable</span> Social Media<br>Mental Health Monitoring
+  </h1>
+
+  <p class="hero-desc">
+    AI-powered multimodal system that screens social media text and images
+    using a two-stage hierarchical deep learning pipeline with runtime
+    heuristic explainability.
+  </p>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-n">2</div>
+      <div class="stat-l">Model Modes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">XAI</div>
+      <div class="stat-l">Heuristic Signals</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">2-Stage</div>
+      <div class="stat-l">Binary -> Subtype</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">MB+RN</div>
+      <div class="stat-l">MoE Fusion Model</div>
+    </div>
+  </div>
+
+  <a href="/select" class="btn-cta">
+    Analyze Mental Health &nbsp;<span class="arr">→</span>
+  </a>
+
+</section>
+
+<!-- ═══ TEAM SECTION ══════════════════════════════════════ -->
+<section class="team-section">
+
+  <div class="team-divider">
+    <div class="tdl"></div>
+    <span class="tdt">Our Team</span>
+    <div class="tdr"></div>
+  </div>
+
+  <div class="team-row">
+    <div class="team-card">
+      <div class="t-avatar">AR</div>
+      <div>
+        <div class="t-name">Abdul Rafay Khalid</div>
+        <div class="t-role">Team Lead · AI Engineer</div>
+      </div>
+    </div>
+    <div class="team-card">
+      <div class="t-avatar">ES</div>
+      <div>
+        <div class="t-name">Ehtisham Saleem</div>
+        <div class="t-role">ML Engineer · Backend</div>
+      </div>
+    </div>
+    <div class="team-card">
+      <div class="t-avatar">ZH</div>
+      <div>
+        <div class="t-name">Zaryab Hassan</div>
+        <div class="t-role">Frontend · Data Pipeline</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="supervisor-card">
+    <div class="sup-shield">🎓</div>
+    <div>
+      <div class="sup-tag">Supervised By</div>
+      <div class="sup-name"><strong>Dr. Shahid Iqbal</strong></div>
+    </div>
+  </div>
+
+</section>
+{% endblock %}

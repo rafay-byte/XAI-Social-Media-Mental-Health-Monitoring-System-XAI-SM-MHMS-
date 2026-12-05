@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>{% block title %}ESMS{% endblock %} — Explainable Social Media Monitoring System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ═══ SPLASH SCREEN ═══════════════════════════════════════ -->
+<div id="splash">
+  <canvas id="splashCanvas" width="680" height="420"></canvas>
+  <div class="splash-bar-wrap"><div class="splash-bar" id="splashBar"></div></div>
+  <div class="splash-hint" id="splashHint">Initializing System...</div>
+</div>
+
+<!-- ═══ FLOATING ORBS ════════════════════════════════════════ -->
+<div class="orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- ═══ NAV ══════════════════════════════════════════════════ -->
+<nav>
+  <a class="nav-brand" href="/">
+    <div class="nav-hex">ES</div>
+    <div class="nav-titles">
+      <span class="nav-title">ESMS</span>
+      <span class="nav-sub">Mental Health AI</span>
+    </div>
+  </a>
+  <div class="nav-right">
+    <span class="nav-pill">FYP · 2026</span>
+    <button class="theme-btn" id="themeBtn" title="Toggle theme">
+      <div class="theme-knob" id="themeKnob">🌙</div>
+    </button>
+    {% if show_back %}
+    <a class="nav-back" href="{{ back_url | default('/') }}">← Back</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ═══ LOADING OVERLAY ══════════════════════════════════════ -->
+<div id="loading-overlay">
+  <div class="ld-vis">
+    <div class="ld-outer"></div>
+    <div class="ld-inner"></div>
+    <div class="ld-dot"></div>
+  </div>
+  <div class="ld-txt" id="ld-msg">Processing...</div>
+  <div class="ld-sub">Please wait — running AI model</div>
+</div>
+
+<!-- ═══ PAGE CONTENT ══════════════════════════════════════════ -->
+<div class="page">
+  {% block content %}{% endblock %}
+</div>
+
+<!-- ═══ SPLASH CANVAS SCRIPT ═════════════════════════════════ -->
+<script>
+/* ── Canvas Logo (from ESMS_animated_logo.html) ── */
+(function(){
+  const cv = document.getElementById('splashCanvas');
+  const ctx = cv.getContext('2d');
+  const W=680,H=420,CX=340,CY=185;
+  const TEAL='#00e5c8',TEAL2='#00bfa8',GREEN='#39d98a',BLUE='#4a9eff';
+  const DARK='#0c1220',BORDER='#1a2540';
+  let t=0,dots=[],brainAlpha=0,phase='idle';
+
+  const hexPts=[[CX,CY-88],[CX+76,CY-44],[CX+76,CY+44],[CX,CY+88],[CX-76,CY+44],[CX-76,CY-44]];
+  const brainNodes=[
+    {x:CX-10,y:CY-35,r:5},{x:CX+26,y:CY-28,r:4},{x:CX-30,y:CY-10,r:4},
+    {x:CX+8,y:CY-6,r:6},{x:CX+34,y:CY+6,r:3.5},{x:CX-18,y:CY+17,r:4},
+    {x:CX+16,y:CY+20,r:3.5},{x:CX-38,y:CY+3,r:3},{x:CX+44,y:CY-8,r:3},
+  ];
+  const brainEdges=[[0,1],[0,2],[0,3],[1,3],[1,4],[2,3],[2,5],[3,4],[3,5],[3,6],[4,6],[4,8],[5,6],[5,7],[6,7],[7,2],[8,1],[8,3]];
+
+  function drawHex(){
+    for(let i=0;i<6;i++){
+      const a=hexPts[i],b=hexPts[(i+1)%6];
+      ctx.strokeStyle=TEAL;ctx.lineWidth=1.5;ctx.setLineDash(i===5?[6,5]:[]);
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  function drawCorners(){
+    hexPts.forEach((p,i)=>{
+      ctx.strokeStyle=i===0?BLUE:TEAL;ctx.fillStyle=DARK;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(p[0],p[1],i===0?3:4,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+  }
+  function drawPulse(){
+    const pts=[[CX-70,CY],[CX-45,CY],[CX-30,CY-25],[CX-15,CY+25],[CX,CY-16],[CX+15,CY+16],[CX+30,CY],[CX+70,CY]];
+    ctx.strokeStyle=TEAL;ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]));ctx.stroke();
+    const gf=(t*0.008)%1,tl=pts.reduce((a,p,i)=>i===0?0:a+Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]),0);
+    let d=gf*tl,cum=0,gx=pts[0][0],gy=pts[0][1];
+    for(let i=1;i<pts.length;i++){const s=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(cum+s>=d){const r=(d-cum)/s;gx=pts[i-1][0]+r*(pts[i][0]-pts[i-1][0]);gy=pts[i-1][1]+r*(pts[i][1]-pts[i-1][1]);break;}cum+=s;}
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,gy,3,0,Math.PI*2);ctx.fill();
+  }
+  function drawCenter(){
+    const p=0.5+0.5*Math.sin(t*0.015*Math.PI*2);
+    ctx.strokeStyle=GREEN;ctx.lineWidth=0.5;ctx.globalAlpha=0.3*(0.5+0.5*p);
+    ctx.beginPath();ctx.arc(CX,CY,24,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+    ctx.strokeStyle=GREEN;ctx.fillStyle=DARK;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(CX,CY,15,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=GREEN;ctx.beginPath();ctx.arc(CX,CY,6,0,Math.PI*2);ctx.fill();
+  }
+  function drawBrain(a){
+    ctx.save();ctx.globalAlpha=a*0.35;ctx.strokeStyle=TEAL2;ctx.lineWidth=0.8;
+    brainEdges.forEach(e=>{const na=brainNodes[e[0]],nb=brainNodes[e[1]];ctx.beginPath();ctx.moveTo(na.x,na.y);ctx.lineTo(nb.x,nb.y);ctx.stroke();});
+    ctx.restore();ctx.save();ctx.globalAlpha=a;
+    brainNodes.forEach((n,i)=>{
+      const pulse=Math.sin(t*0.06+i*0.7)*0.5+0.5;
+      ctx.strokeStyle=i===3?GREEN:TEAL;ctx.fillStyle=i===3?'rgba(57,217,138,0.25)':'rgba(0,229,200,0.15)';ctx.lineWidth=i===3?1.5:1;
+      ctx.globalAlpha=a*(0.5+0.5*pulse);ctx.beginPath();ctx.arc(n.x,n.y,n.r+pulse*1.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });ctx.restore();
+  }
+  function drawText(){
+    ctx.textAlign='center';
+    ctx.fillStyle=TEAL;ctx.font='400 34px "Fira Code",monospace';
+    ctx.fillText('ESMS',CX,H-88);
+    ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(CX-90,H-74);ctx.lineTo(CX+90,H-74);ctx.stroke();
+    ctx.fillStyle='#4a5a80';ctx.font='300 8.5px "Fira Code",monospace';
+    ctx.fillText('EXPLAINABLE SOCIAL MEDIA MONITORING',CX,H-58);
+    ctx.fillStyle='rgba(0,229,200,0.15)';ctx.beginPath();ctx.roundRect(CX-44,H-50,88,17,9);ctx.fill();
+    ctx.strokeStyle='rgba(0,229,200,0.25)';ctx.lineWidth=0.5;ctx.beginPath();ctx.roundRect(CX-44,H-50,88,17,9);ctx.stroke();
+    ctx.fillStyle='#00bfa8';ctx.font='400 8px "Fira Code",monospace';
+    ctx.fillText('MENTAL HEALTH · AI',CX,H-38);
+  }
+  function spawnDots(x,y,n,col){
+    for(let i=0;i<n;i++){const ang=Math.random()*Math.PI*2,sp=0.8+Math.random()*2;dots.push({x:x+(Math.random()-.5)*18,y:y+(Math.random()-.5)*18,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-1.5,r:1.5+Math.random()*3,color:col,age:0,maxAge:40+Math.random()*50});}
+  }
+  function spawnFlow(fx,fy,tx,ty){
+    for(let i=0;i<6;i++){const fr=Math.random();dots.push({x:fx+(tx-fx)*fr,y:fy+(ty-fy)*fr,vx:(tx-fx)*0.015+(Math.random()-.5)*.5,vy:(ty-fy)*0.015+(Math.random()-.5)*.5,r:1+Math.random()*2,color:Math.random()>.5?TEAL:GREEN,age:0,maxAge:30+Math.random()*30});}
+  }
+  function drawDots(){
+    ctx.save();
+    dots.forEach(d=>{
+      const fi=Math.min(1,d.age/15),fo=d.age>d.maxAge*.7?1-(d.age-d.maxAge*.7)/(d.maxAge*.3):1;
+      ctx.globalAlpha=fi*fo*.85;ctx.fillStyle=d.color;ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fill();
+      d.x+=d.vx;d.y+=d.vy;d.vy+=0.02;d.age++;
+    });ctx.restore();
+    for(let i=dots.length-1;i>=0;i--){if(dots[i].age>=dots[i].maxAge)dots.splice(i,1);}
+  }
+
+  function render(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#05080f';ctx.beginPath();ctx.roundRect(0,0,W,H,16);ctx.fill();
+    ctx.fillStyle='rgba(0,229,200,0.02)';ctx.beginPath();ctx.arc(160,120,170,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(74,158,255,0.015)';ctx.beginPath();ctx.arc(520,370,140,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=BORDER;ctx.lineWidth=0.5;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(CX-76,CY-44);ctx.lineTo(CX+76,CY-44);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(CX-76,CY+44);ctx.lineTo(CX+76,CY+44);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(CX,CY-88);ctx.lineTo(CX,CY+88);ctx.stroke();
+    ctx.setLineDash([]);
+    drawHex();drawBrain(brainAlpha);drawCorners();drawPulse();drawCenter();drawDots();drawText();
+    // Auto-trigger brain after 1s
+    if(t>60&&phase==='idle'){phase='burst';}
+    if(phase==='burst'){
+      brainAlpha=Math.min(1,brainAlpha+0.025);
+      if(t%4<1){hexPts.forEach(p=>spawnDots(p[0],p[1],1,TEAL));spawnDots(CX,CY,2,GREEN);}
+      if(t%3<1){const e=brainEdges[Math.floor(Math.random()*brainEdges.length)];spawnFlow(brainNodes[e[0]].x,brainNodes[e[0]].y,brainNodes[e[1]].x,brainNodes[e[1]].y);}
+      if(brainAlpha>=0.98)phase='brain';
+    }
+    if(phase==='brain'){
+      brainAlpha=Math.min(1,brainAlpha+0.01);
+      if(Math.random()<.08){const e=brainEdges[Math.floor(Math.random()*brainEdges.length)];spawnFlow(brainNodes[e[0]].x,brainNodes[e[0]].y,brainNodes[e[1]].x,brainNodes[e[1]].y);}
+      if(Math.random()<.04){const n=brainNodes[Math.floor(Math.random()*brainNodes.length)];spawnDots(n.x,n.y,2,Math.random()>.5?TEAL:GREEN);}
+    }
+    t++;requestAnimationFrame(render);
+  }
+  render();
+})();
+
+/* ── SPLASH PROGRESS BAR + ZOOM TRANSITION ── */
+(function(){
+  const splash=document.getElementById('splash');
+  const bar=document.getElementById('splashBar');
+  const hint=document.getElementById('splashHint');
+  const hints=['Initializing System...','Loading AI Models...','Preparing Neural Networks...','Calibrating XAI Engine...','Ready!'];
+  let pct=0,hIdx=0;
+
+  // Zoom in canvas on start
+  const cv=document.getElementById('splashCanvas');
+  cv.style.transform='scale(0.6)';cv.style.opacity='0';cv.style.transition='transform 0.9s cubic-bezier(.4,0,.2,1),opacity 0.9s ease';
+  setTimeout(()=>{cv.style.transform='scale(1)';cv.style.opacity='1';},100);
+
+  const iv=setInterval(()=>{
+    pct+=1;bar.style.width=pct+'%';
+    if(pct%25===0&&hIdx<hints.length-1){hIdx++;hint.textContent=hints[hIdx];}
+    if(pct>=100){
+      clearInterval(iv);
+      hint.textContent='Ready!';
+      // Zoom out + fade
+      setTimeout(()=>{
+        cv.style.transform='scale(1.12)';cv.style.opacity='0';
+        cv.style.transition='transform .6s ease,opacity .6s ease';
+        setTimeout(()=>{splash.classList.add('hide');},620);
+      },400);
+    }
+  },28); // ~3s total
+})();
+
+/* ── THEME TOGGLE ── */
+(function(){
+  const html=document.documentElement;
+  const btn=document.getElementById('themeBtn');
+  const knob=document.getElementById('themeKnob');
+  const saved=localStorage.getItem('esms-theme')||'dark';
+  html.setAttribute('data-theme',saved);
+  knob.textContent=saved==='dark'?'🌙':'☀️';
+  btn.addEventListener('click',()=>{
+    const cur=html.getAttribute('data-theme');
+    const next=cur==='dark'?'light':'dark';
+    html.setAttribute('data-theme',next);
+    knob.textContent=next==='dark'?'🌙':'☀️';
+    localStorage.setItem('esms-theme',next);
+  });
+})();
+
+/* ── LOADER HELPERS ── */
+function showLoader(msg){
+  document.getElementById('ld-msg').textContent=msg||'Processing...';
+  document.getElementById('loading-overlay').classList.add('active');
+}
+function hideLoader(){document.getElementById('loading-overlay').classList.remove('active');}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

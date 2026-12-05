@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% set show_back = true %}
+{% set back_url = "/result" %}
+{% block title %}Detailed Analysis{% endblock %}
+{% block content %}
+<div class="detailed-layout">
+
+  <div class="page-header" style="text-align:left;margin-bottom:32px;opacity:0;animation:fadeUp .6s .05s forwards">
+    <div class="page-eye" style="justify-content:flex-start">Stage 2 Classification + Heuristic XAI</div>
+    <h1 class="page-title" style="text-align:left">Predictive Inference</h1>
+    <p class="page-sub">Disorder sub-type classification (Anxiety vs. Other) with runtime heuristic indicators</p>
+  </div>
+
+  <!-- ── DISORDER HERO ─────────────────────────────────────── -->
+  <div class="dis-hero">
+    <div>
+      <div class="dis-tag">⚠ Stage 2 Category Identified</div>
+      <div class="dis-name">{{ disorder }}</div>
+      <p class="dis-desc">
+        The Stage 2 classifier has categorized this content as indicative of
+        <strong>{{ disorder }}</strong>. Refer to the runtime heuristic breakdown
+        below for lexicon matches and visual reference indicators.
+      </p>
+    </div>
+
+    <div class="meters">
+      <div class="meter">
+        <div class="m-top"><span>Stage 2 Classification Confidence</span><span style="color:var(--rose)">{{ (dis_conf*100)|round(1) }}%</span></div>
+        <div class="m-track"><div class="m-fill" id="mb1" style="width:0%;background:linear-gradient(90deg,var(--rose),#ff8fa3)"></div></div>
+      </div>
+      <div class="meter">
+        <div class="m-top"><span>Active Inference Mode</span><span style="color:var(--teal)">{{ mode|upper }}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── XAI GRID ──────────────────────────────────────────── -->
+  <div class="xai-grid">
+
+    <!-- KEYWORDS -->
+    <div class="xai-panel" style="animation-delay:.3s">
+      <div class="xai-h">📝 Heuristic Text Indicators</div>
+      <div class="kw-list">
+        {% if xai and xai.top_words %}
+          {% for word,score in xai.top_words %}
+          {% set hi = score > 0.6 %}
+          {% set md = score > 0.3 and score <= 0.6 %}
+          <div class="kw-chip" style="
+            background: rgba({{ '255,77,109' if hi else '255,179,71' if md else '74,158,255' }}, 0.1);
+            border-color: rgba({{ '255,77,109' if hi else '255,179,71' if md else '74,158,255' }}, 0.3);
+            color: {{ 'var(--rose)' if hi else 'var(--amber)' if md else 'var(--teal)' }};
+            font-size: {{ 14 if hi else 12 if md else 11 }}px;">
+            {{ word }}<span style="opacity:.55;font-size:9px;margin-left:5px">{{ (score*100)|round(0)|int }}%</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p style="color:var(--text3);font-size:13px">No text was provided.</p>
+        {% endif %}
+      </div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="font-family:'Fira Code',monospace;font-size:9px;color:var(--text3);letter-spacing:.12em;margin-bottom:8px">HEURISTIC MATCH SCALE</div>
+        <div style="display:flex;gap:12px;font-family:'Fira Code',monospace;font-size:10px">
+          <span style="color:var(--rose)">■ Keyword Hit &gt;60%</span>
+          <span style="color:var(--amber)">■ Mid 30–60%</span>
+          <span style="color:var(--teal)">■ Base &lt;30%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMAGE FEATURES -->
+    <div class="xai-panel" style="animation-delay:.42s">
+      <div class="xai-h">🖼 Visual Reference Indicators</div>
+      <div class="feat-list">
+        {% if xai and xai.image_features %}
+          {% for f in xai.image_features %}
+          <div class="feat-item">
+            <div class="feat-row">
+              <span>{{ f.feature }}</span>
+              <span class="feat-val">{{ (f.importance*100)|round(0)|int }}%</span>
+            </div>
+            <div class="feat-track">
+              <div class="feat-fill fb" data-w="{{ (f.importance*100)|round(0)|int }}" style="width:0%"></div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p style="color:var(--text3);font-size:13px">No image was provided.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── EXPLANATION BOX ──────────────────────────────────── -->
+  <div class="exp-box">
+    <div class="xai-h"><span>ℹ</span> Runtime Heuristic Explanation Summary</div>
+    <p class="exp-text">
+      {% if xai and xai.explanation_text %}
+        {{ xai.explanation_text | safe }}
+      {% else %}
+        No explanation available.
+      {% endif %}
+    </p>
+    <div class="model-chip">
+      Pipeline: Two-Stage ESMS Classifier · Heuristic Lexical XAI
+    </div>
+  </div>
+
+  <!-- ── ACTIONS ───────────────────────────────────────────── -->
+  <div class="det-actions">
+    <a href="/" class="btn-sec">← New Analysis</a>
+    <a href="/select" class="btn-sec">Try Another Mode</a>
+  </div>
+
+  <!-- ── TEAM FOOTER ───────────────────────────────────────── -->
+  <div style="margin-top:48px;padding-top:28px;border-top:1px solid var(--border);opacity:0;animation:fadeUp .6s .75s forwards">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+      <div>
+        <div style="font-family:'Fira Code',monospace;font-size:9px;color:var(--text3);letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px">Research Team</div>
+        <div style="font-family:'Syne',sans-serif;font-size:13px;color:var(--text2)">
+          Abdul Rafay Khalid &nbsp;·&nbsp; Ehtisham Saleem &nbsp;·&nbsp; Zaryab Hassan
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Fira Code',monospace;font-size:9px;color:var(--violet);letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px">Supervised By</div>
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--text)"><strong>Dr. Shahid Iqbal</strong></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const a=(id,v)=>{const e=document.getElementById(id);if(e)e.style.width=v+'%'};
+    a('mb1','{{ (dis_conf*100)|round(1) }}');
+    document.querySelectorAll('.fb').forEach(b=>b.style.width=b.dataset.w+'%');
+  },450);
+});
+</script>
+{% endblock %}

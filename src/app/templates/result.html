@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set show_back = true %}
+{% set back_url = "/" %}
+{% block title %}Result{% endblock %}
+{% block content %}
+<div class="result-layout">
+
+  <div class="page-header" style="margin-bottom:32px;text-align:center;opacity:0;animation:fadeUp .6s .05s forwards">
+    <div class="page-eye">Binary Classification Result</div>
+    <h1 class="page-title">Analysis Complete</h1>
+  </div>
+
+  {% set cls = 'n' if label==0 else 'd' %}
+  <div class="result-card {{ 'normal-card' if label==0 else 'disorder-card' }}">
+    <div class="rc-glow {{ cls }}"></div>
+
+    <div class="r-icon {{ cls }}">{{ '✅' if label==0 else '⚠️' }}</div>
+
+    <div class="r-label {{ cls }}">
+      Classification · {{ 'Normal' if label==0 else 'Mental Disorder Detected' }}
+    </div>
+    <div class="r-title">
+      {{ 'User Appears Mentally Stable' if label==0 else 'Mental Health Issue Detected' }}
+    </div>
+    <p class="r-desc">
+      {% if label==0 %}
+        No significant indicators of mental health disorders were found in the provided content.
+        The model classifies this as within a normal mental health range.
+      {% else %}
+        Potential signs of a mental health condition have been detected. Use Further Classify
+        to run Stage 2 sub-classification (Anxiety vs. Other) and view heuristic XAI insights.
+      {% endif %}
+    </p>
+
+    <div class="conf-box">
+      <div class="conf-top">
+        <span>Model Confidence</span>
+        <span class="conf-pct {{ cls }}">{{ (conf*100)|round(1) }}%</span>
+      </div>
+      <div class="conf-track">
+        <div class="conf-fill {{ cls }}" id="cf" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="r-actions">
+      <a href="/" class="btn-sec">← New Analysis</a>
+      {% if label==1 %}
+      <button class="btn-further" onclick="furtherClassify()">
+        Further Classify &nbsp;→
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pipeline Trace -->
+  <div class="trace-box">
+    <div class="trace-lbl">Model Pipeline Trace</div>
+    <div class="trace-path">
+      <span class="t-step">
+        {% if mode=='multimodal' %}MULTIMODAL_MB+RN
+        {% elif mode=='text' or mode=='unimodal_text' %}MB_BINARY
+        {% else %}RESNET_BINARY{% endif %}
+      </span>
+      <span class="t-arr">→</span>
+      <span class="t-step">Binary Classifier</span>
+      <span class="t-arr">→</span>
+      <span class="t-step" style="color:{{ 'var(--emerald)' if label==0 else 'var(--rose)' }}">
+        {{ 'NORMAL' if label==0 else 'DISORDER' }}
+      </span>
+      <span class="t-arr">·</span>
+      <span style="color:var(--text3)">conf {{ (conf*100)|round(1) }}%</span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.addEventListener('load',()=>{setTimeout(()=>{const cf=document.getElementById('cf');if(cf)cf.style.width='{{ (conf*100)|round(1) }}%';},350);});
+async function furtherClassify(){
+  showLoader('Running Stage 2 disorder classification…');
+  try{const r=await fetch('/api/further_classify',{method:'POST'});const d=await r.json();hideLoader();if(d.status==='ok')location.href='/detailed';else alert('Error: '+d.message);}
+  catch(err){hideLoader();alert('Network error: '+err);}
+}
+</script>
+{% endblock %}
